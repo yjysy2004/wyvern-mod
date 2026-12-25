@@ -1,0 +1,44 @@
+name: Build Wyvern levipack (zh-CN menu)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/zh-cn-build
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Android NDK r28c
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/android-ndk-r28c-linux.zip https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
+          unzip -q /tmp/android-ndk-r28c-linux.zip -d "$HOME"
+          echo "NDK=$HOME/android-ndk-r28c" >> "$GITHUB_ENV"
+          echo "JOBS=$(nproc)" >> "$GITHUB_ENV"
+          "$HOME/android-ndk-r28c/ndk-build" --version | head -1 || true
+
+      - name: Build Wyvern (levipack + tester kit)
+        run: bash scripts/build.sh
+
+      - name: Host tests
+        run: bash scripts/test.sh
+
+      - name: List outputs
+        run: ls -l release Wyvern-tester-kit.zip
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wyvern-zh-cn-build
+          if-no-files-found: error
+          path: |
+            release/*.levipack
+            Wyvern-tester-kit.zip
